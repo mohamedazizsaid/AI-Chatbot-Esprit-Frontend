@@ -1,0 +1,68 @@
+<div class="login-container">
+  <div class="login-box">
+    <div class="login-header">
+      <div class="logo">🎓</div>
+      <h1>Chatbot Faculté</h1>
+      <p>Panneau d'Administration</p>
+    </div>
+
+    <form class="login-form" (ngSubmit)="login()">
+      <div class="form-group">
+        <label for="username">
+          <span class="icon">👤</span>
+          Nom d'utilisateur
+        </label>
+        <input 
+          type="text" 
+          id="username"
+          [(ngModel)]="username"
+          name="username"
+          placeholder="Entrez votre nom d'utilisateur"
+          (keypress)="onKeyPress($event)"
+          [disabled]="loading"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label for="password">
+          <span class="icon">🔒</span>
+          Mot de passe
+        </label>
+        <input 
+          type="password" 
+          id="password"
+          [(ngModel)]="password"
+          name="password"
+          placeholder="Entrez votre mot de passe"
+          (keypress)="onKeyPress($event)"
+          [disabled]="loading"
+          required
+        />
+      </div>
+
+      <div class="error-message" *ngIf="errorMessage">
+        ⚠️ {{ errorMessage }}
+      </div>
+
+      <button 
+        type="submit" 
+        class="btn-login"
+        [disabled]="loading || !username || !password">
+        <span *ngIf="!loading">🔓 Se connecter</span>
+        <span *ngIf="loading">⏳ Connexion en cours...</span>
+      </button>
+    </form>
+
+    <div class="login-footer">
+      <p class="info-text">
+        <strong>Identifiants par défaut:</strong><br>
+        Username: <code>admin</code><br>
+        Password: <code>admin123</code>
+      </p>
+      <a routerLink="/" class="back-link">
+        ← Retour à l'accueil
+      </a>
+    </div>
+  </div>
+</div>

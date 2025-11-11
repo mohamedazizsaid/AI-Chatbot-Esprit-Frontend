@@ -1,0 +1,62 @@
+<div class="chat-container">
+  <div class="chat-header">
+    <h2>💬 Assistant Faculté</h2>
+    <button class="btn-clear" (click)="clearChat()">Nouvelle conversation</button>
+  </div>
+
+  <div class="chat-messages">
+    <div *ngFor="let message of messages" 
+         [class]="'message message-' + message.role">
+      
+      <div class="message-avatar">
+        <span *ngIf="message.role === 'user'">👤</span>
+        <span *ngIf="message.role === 'assistant'">🤖</span>
+      </div>
+
+      <div class="message-content">
+        <div class="message-text">{{ message.content }}</div>
+        
+        <div class="message-sources" *ngIf="message.sources && message.sources.length > 0">
+          <strong>Sources:</strong>
+          <ul>
+            <li *ngFor="let source of message.sources">
+              📄 {{ source.filename }} 
+              <span *ngIf="source.page !== 'N/A'">(Page {{ source.page }})</span>
+            </li>
+          </ul>
+        </div>
+        
+        <div class="message-time">
+          {{ message.timestamp | date:'short' }}
+        </div>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="message message-assistant">
+      <div class="message-avatar">🤖</div>
+      <div class="message-content">
+        <div class="typing-indicator">
+          <span></span>
+          <span></span>
+          <span></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="chat-input">
+    <textarea 
+      [(ngModel)]="userQuestion"
+      (keypress)="onKeyPress($event)"
+      placeholder="Posez votre question ici..."
+      rows="3"
+      [disabled]="loading">
+    </textarea>
+    <button 
+      (click)="sendMessage()" 
+      [disabled]="!userQuestion.trim() || loading"
+      class="btn-send">
+      {{ loading ? 'Envoi...' : 'Envoyer' }} 📤
+    </button>
+  </div>
+</div>

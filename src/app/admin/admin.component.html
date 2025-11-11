@@ -1,0 +1,114 @@
+<div class="admin-container">
+  <div class="admin-header">
+    <h1>⚙️ Panneau d'Administration</h1>
+  </div>
+
+  <!-- Statistiques -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon">📚</div>
+      <div class="stat-content">
+        <h3>{{ stats.total_documents }}</h3>
+        <p>Documents</p>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">💬</div>
+      <div class="stat-content">
+        <h3>{{ stats.total_questions }}</h3>
+        <p>Questions posées</p>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon">👥</div>
+      <div class="stat-content">
+        <h3>{{ stats.active_conversations }}</h3>
+        <p>Conversations actives (24h)</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Upload de fichiers -->
+  <div class="upload-section">
+    <h2>📤 Ajouter un Document</h2>
+    <div class="upload-box">
+      <input 
+        type="file" 
+        id="fileInput"
+        (change)="onFileSelected($event)"
+        accept=".pdf,.docx,.txt,.xlsx,.xls,.png,.jpg,.jpeg"
+      />
+      
+      <div class="file-info" *ngIf="selectedFile">
+        <p>Fichier sélectionné: <strong>{{ selectedFile.name }}</strong></p>
+        <p>Taille: {{ (selectedFile.size / 1024 / 1024).toFixed(2) }} MB</p>
+      </div>
+
+      <button 
+        class="btn-upload" 
+        (click)="uploadDocument()"
+        [disabled]="!selectedFile || uploading">
+        <span *ngIf="!uploading">📤 Uploader et Traiter</span>
+        <span *ngIf="uploading">⏳ Traitement en cours...</span>
+      </button>
+
+      <div class="supported-formats">
+        <strong>Formats supportés:</strong> PDF, DOCX, TXT, XLSX, XLS, PNG, JPG
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste des documents -->
+  <div class="documents-section">
+    <h2>📚 Documents Enregistrés</h2>
+    
+    <div class="documents-table" *ngIf="documents.length > 0">
+      <table>
+        <thead>
+          <tr>
+            <th>Icône</th>
+            <th>Nom du fichier</th>
+            <th>Type</th>
+            <th>Date d'upload</th>
+            <th>Statut</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let doc of documents">
+            <td class="icon-cell">{{ getFileIcon(doc.file_type) }}</td>
+            <td><strong>{{ doc.filename }}</strong></td>
+            <td>{{ doc.file_type }}</td>
+            <td>{{ formatDate(doc.upload_date) }}</td>
+            <td>
+              <span [class]="'badge ' + getStatusBadgeClass(doc.status)">
+                {{ doc.status }}
+              </span>
+            </td>
+            <td class="actions-cell">
+              <button 
+                class="btn-action btn-reprocess" 
+                (click)="reprocessDocument(doc)"
+                title="Retraiter">
+                🔄
+              </button>
+              <button 
+                class="btn-action btn-delete" 
+                (click)="deleteDocument(doc)"
+                title="Supprimer">
+                🗑️
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="empty-state" *ngIf="documents.length === 0">
+      <p>📭 Aucun document enregistré</p>
+      <p>Commencez par uploader des documents pour entraîner le chatbot</p>
+    </div>
+  </div>
+</div>
