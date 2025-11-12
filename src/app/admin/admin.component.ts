@@ -1,8 +1,9 @@
 import { Component, OnInit } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
+import { AuthService } from '../auth.service';
 
 interface Document {
-  id: number;
+  id: string;  // Changé en string pour MongoDB
   filename: string;
   file_type: string;
   upload_date: string;
@@ -33,28 +34,22 @@ export class AdminComponent implements OnInit {
   uploadProgress: number = 0;
   
   private apiUrl = 'http://localhost:8000/api';
-  private token: string = '';
 
-  constructor(private http: HttpClient) {
-    this.token = localStorage.getItem('admin_token') || '';
-  }
+  constructor(
+    private http: HttpClient,
+    private authService: AuthService
+  ) {}
 
   ngOnInit(): void {
     this.loadDocuments();
     this.loadStats();
   }
 
-  private getHeaders(): HttpHeaders {
-    return new HttpHeaders({
-      'Authorization': `Bearer ${this.token}`
-    });
-  }
-
   async loadDocuments(): Promise<void> {
     try {
       const response: any = await this.http.get(
         `${this.apiUrl}/admin/documents`,
-        { headers: this.getHeaders() }
+        { headers: this.authService.getAuthHeaders() }
       ).toPromise();
       
       this.documents = response.documents;
@@ -68,7 +63,7 @@ export class AdminComponent implements OnInit {
     try {
       const response: any = await this.http.get(
         `${this.apiUrl}/admin/stats`,
-        { headers: this.getHeaders() }
+        { headers: this.authService.getAuthHeaders() }
       ).toPromise();
       
       this.stats = response;
@@ -94,11 +89,19 @@ export class AdminComponent implements OnInit {
     const formData = new FormData();
     formData.append('file', this.selectedFile);
 
+    // IMPORTANT : Pour FormData, ne pas définir Content-Type
+    // Le navigateur le fait automatiquement avec le bon boundary
+    const user = this.authService.getCurrentUser();
+    const headers = new HttpHeaders({
+      'X-Username': user.username
+      // PAS de Content-Type ici !
+    });
+
     try {
       const response: any = await this.http.post(
         `${this.apiUrl}/admin/documents/upload`,
         formData,
-        { headers: this.getHeaders() }
+        { headers }
       ).toPromise();
 
       alert(`Document uploadé avec succès!\n${response.chunks_count} chunks créés.`);
@@ -128,7 +131,7 @@ export class AdminComponent implements OnInit {
     try {
       await this.http.delete(
         `${this.apiUrl}/admin/documents/${doc.id}`,
-        { headers: this.getHeaders() }
+        { headers: this.authService.getAuthHeaders() }
       ).toPromise();
 
       alert('Document supprimé avec succès');
@@ -150,7 +153,7 @@ export class AdminComponent implements OnInit {
       const response: any = await this.http.put(
         `${this.apiUrl}/admin/documents/${doc.id}/reprocess`,
         {},
-        { headers: this.getHeaders() }
+        { headers: this.authService.getAuthHeaders() }
       ).toPromise();
 
       alert(`Document retraité!\n${response.chunks_count} chunks créés.`);

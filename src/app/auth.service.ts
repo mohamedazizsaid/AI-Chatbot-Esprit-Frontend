@@ -1,58 +1,76 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Router } from '@angular/router';
+import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, BehaviorSubject } from 'rxjs';
+import { tap } from 'rxjs/operators';
+
+interface LoginResponse {
+  message: string;
+  username: string;
+  role: string;
+}
 
 @Injectable({
   providedIn: 'root'
 })
 export class AuthService {
   private apiUrl = 'http://localhost:8000/api';
-  private isAuthenticatedSubject = new BehaviorSubject<boolean>(this.hasToken());
-  public isAuthenticated$ = this.isAuthenticatedSubject.asObservable();
+  private currentUserSubject = new BehaviorSubject<any>(null);
+  public currentUser$ = this.currentUserSubject.asObservable();
 
-  constructor(
-    private http: HttpClient,
-    private router: Router
-  ) {}
-
-  private hasToken(): boolean {
-    return !!localStorage.getItem('admin_token');
+  constructor(private http: HttpClient) {
+    // Charger l'utilisateur depuis localStorage au démarrage
+    const storedUser = localStorage.getItem('currentUser');
+    if (storedUser) {
+      this.currentUserSubject.next(JSON.parse(storedUser));
+    }
   }
 
-  login(username: string, password: string): Observable<any> {
-    return this.http.post(`${this.apiUrl}/auth/login`, {
+  login(username: string, password: string): Observable<LoginResponse> {
+    return this.http.post<LoginResponse>(`${this.apiUrl}/auth/login`, {
       username,
       password
-    });
-  }
-
-  saveToken(token: string, role: string): void {
-    localStorage.setItem('admin_token', token);
-    localStorage.setItem('user_role', role);
-    this.isAuthenticatedSubject.next(true);
+    }).pipe(
+      tap(response => {
+        // Stocker les infos utilisateur
+        const user = {
+          username: response.username,
+          role: response.role
+        };
+        localStorage.setItem('currentUser', JSON.stringify(user));
+        this.currentUserSubject.next(user);
+      })
+    );
   }
 
   logout(): void {
-    localStorage.removeItem('admin_token');
-    localStorage.removeItem('user_role');
-    this.isAuthenticatedSubject.next(false);
-    this.router.navigate(['/login']);
+    localStorage.removeItem('currentUser');
+    this.currentUserSubject.next(null);
   }
 
-  getToken(): string | null {
-    return localStorage.getItem('admin_token');
-  }
-
-  getRole(): string | null {
-    return localStorage.getItem('user_role');
-  }
-
-  isAdmin(): boolean {
-    return this.getRole() === 'admin';
+  getCurrentUser(): any {
+    return this.currentUserSubject.value;
   }
 
   isLoggedIn(): boolean {
-    return this.hasToken();
+    return this.currentUserSubject.value !== null;
+  }
+
+  isAdmin(): boolean {
+    const user = this.currentUserSubject.value;
+    return user && user.role === 'admin';
+  }
+
+  // Créer les headers avec le username pour les requêtes authentifiées
+  getAuthHeaders(): HttpHeaders {
+    const user = this.getCurrentUser();
+    if (user) {
+      return new HttpHeaders({
+        'Content-Type': 'application/json',
+        'X-Username': user.username
+      });
+    }
+    return new HttpHeaders({
+      'Content-Type': 'application/json'
+    });
   }
 }
